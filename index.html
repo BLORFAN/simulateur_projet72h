@@ -1,0 +1,1141 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulateurs 3D — STI2D 2026</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Orbitron:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --font-mono: 'Space Mono', monospace;
+  --font-display: 'Orbitron', monospace;
+  --font-sans: 'Space Mono', monospace;
+  --bg: #07090f;
+  --nav-h: 70px;
+  --accent-serre: #2ecc71;
+  --accent-meteo: #44aaff;
+  --accent-main: #cc55ff;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  background: var(--bg);
+  font-family: var(--font-mono);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ── NAV ── */
+#nav {
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+  height: var(--nav-h);
+  background: rgba(5,7,14,0.97);
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 28px;
+  backdrop-filter: blur(12px);
+}
+
+#nav-logo {
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.15em;
+  background: linear-gradient(90deg, #2ecc71, #44aaff, #cc55ff);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  white-space: nowrap;
+}
+
+#nav-tabs {
+  display: flex;
+  gap: 6px;
+}
+
+.nav-tab {
+  font-family: var(--font-display);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  padding: 9px 20px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  cursor: pointer;
+  transition: all 0.25s;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.nav-tab .tab-icon {
+  font-size: 15px;
+}
+
+.nav-tab.tab-serre {
+  color: #3a6a4a;
+  border-color: rgba(46,204,113,0.15);
+}
+.nav-tab.tab-serre:hover, .nav-tab.tab-serre.active {
+  color: var(--accent-serre);
+  background: rgba(46,204,113,0.1);
+  border-color: rgba(46,204,113,0.45);
+  box-shadow: 0 0 18px rgba(46,204,113,0.12);
+}
+
+.nav-tab.tab-meteo {
+  color: #2a4a6a;
+  border-color: rgba(68,170,255,0.15);
+}
+.nav-tab.tab-meteo:hover, .nav-tab.tab-meteo.active {
+  color: var(--accent-meteo);
+  background: rgba(68,170,255,0.1);
+  border-color: rgba(68,170,255,0.45);
+  box-shadow: 0 0 18px rgba(68,170,255,0.12);
+}
+
+.nav-tab.tab-main {
+  color: #4a2a6a;
+  border-color: rgba(204,85,255,0.15);
+}
+.nav-tab.tab-main:hover, .nav-tab.tab-main.active {
+  color: var(--accent-main);
+  background: rgba(204,85,255,0.1);
+  border-color: rgba(204,85,255,0.45);
+  box-shadow: 0 0 18px rgba(204,85,255,0.12);
+}
+
+/* ── PANELS ── */
+#panels {
+  position: relative;
+  width: 100%;
+}
+
+.sim-panel {
+  display: none;
+  width: 100%;
+  padding: 24px 20px 20px;
+  animation: fadeIn 0.35s ease;
+}
+
+.sim-panel.active {
+  display: block;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ── PANEL HEADER ── */
+.sim-header {
+  margin-bottom: 16px;
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+}
+
+.sim-title {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.sim-subtitle {
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  opacity: 0.45;
+}
+
+.panel-serre .sim-title { color: var(--accent-serre); }
+.panel-meteo .sim-title { color: var(--accent-meteo); }
+.panel-main  .sim-title { color: var(--accent-main); }
+
+/* ── SIGNATURE BAR ── */
+.sig-bar {
+  width: 100%;
+  background: transparent;
+  border-top: 1px solid rgba(255,255,255,0.05);
+  padding: 7px 0 8px;
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  font-weight: 600;
+  background: linear-gradient(90deg, #2ecc71, #27ae60, #44aaff, #9b59b6, #cc55ff, #e67e22, #2ecc71);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  user-select: none;
+  margin-top: 8px;
+}
+
+/* ── FOOTER ── */
+#footer {
+  text-align: center;
+  padding: 18px;
+  border-top: 1px solid rgba(255,255,255,0.04);
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  color: rgba(255,255,255,0.12);
+  font-family: var(--font-display);
+}
+</style>
+</head>
+<body>
+
+<!-- NAVIGATION -->
+<nav id="nav">
+  <div id="nav-logo">Simulateurs 3D</div>
+  <div id="nav-tabs">
+    <button class="nav-tab tab-serre active" onclick="showPanel('serre')">
+      <span class="tab-icon">🌿</span> Serre Bioclimatique
+    </button>
+    <button class="nav-tab tab-meteo" onclick="showPanel('meteo')">
+      <span class="tab-icon">🌤️</span> Station Météo
+    </button>
+    <button class="nav-tab tab-main" onclick="showPanel('main')">
+      <span class="tab-icon">🦾</span> Main Robotique
+    </button>
+  </div>
+</nav>
+
+<!-- PANELS CONTAINER -->
+<div id="panels">
+
+  <!-- ═══════════════════════════════════════
+       PANEL 1 — SERRE BIOCLIMATIQUE
+  ═══════════════════════════════════════ -->
+  <div class="sim-panel panel-serre active" id="panel-serre">
+    <div class="sim-header">
+      <span class="sim-title">Serre Bioclimatique 3D</span>
+      <span class="sim-subtitle">Simulation environnementale interactive</span>
+    </div>
+
+    <!-- SERRE CONTENT -->
+    <div id="wrap" style="position:relative;width:100%;height:560px;background:#0a1a0a;border-radius:12px 12px 0 0;overflow:hidden;">
+      <canvas id="gc"></canvas>
+      <div id="hud" style="position:absolute;top:10px;left:10px;right:10px;display:flex;gap:8px;pointer-events:none;">
+        <div class="pnl">
+          <div class="ptitle">Climat intérieur</div>
+          <div class="row"><span class="lbl">Température</span><span class="val ok" id="v-temp">22.4 °C</span></div>
+          <div class="row"><span class="lbl">Humidité</span><span class="val ok" id="v-hum">68 %</span></div>
+          <div class="row"><span class="lbl">CO₂</span><span class="val ok" id="v-co2">820 ppm</span></div>
+          <div class="row"><span class="lbl">Luminosité</span><span class="val ok" id="v-lux">34200 lux</span></div>
+        </div>
+        <div class="pnl">
+          <div class="ptitle">Sol & Eau</div>
+          <div class="row"><span class="lbl">Humidité sol</span><span class="val ok" id="v-soil">62 %</span></div>
+          <div class="row"><span class="lbl">pH sol</span><span class="val ok" id="v-ph">6.8</span></div>
+          <div class="row"><span class="lbl">Réservoir</span><span class="val blue" id="v-tank">74 %</span></div>
+          <div class="row"><span class="lbl">Irrigation</span><span class="val" id="v-irr">OFF</span></div>
+        </div>
+        <div class="pnl">
+          <div class="ptitle">Systèmes actifs</div>
+          <div class="row"><span class="lbl">Ventilation</span><span class="val" id="v-vent">OFF</span></div>
+          <div class="row"><span class="lbl">Volets</span><span class="val" id="v-shutter">Ouverts</span></div>
+          <div class="row"><span class="lbl">Chauffage</span><span class="val" id="v-heat">OFF</span></div>
+          <div class="row"><span class="lbl">LED grow</span><span class="val purple" id="v-led">OFF</span></div>
+        </div>
+        <div class="pnl">
+          <div class="ptitle">Énergie</div>
+          <div class="row"><span class="lbl">Solaire</span><span class="val ok" id="v-solar">180 W</span></div>
+          <div class="row"><span class="lbl">Conso.</span><span class="val" id="v-conso">42 W</span></div>
+          <div class="row"><span class="lbl">Batterie</span><span class="val ok" id="v-batt">88 %</span></div>
+          <div class="row"><span class="lbl">Mode auto</span><span class="val ok" id="v-auto">ON</span></div>
+        </div>
+      </div>
+      <div id="alerts" style="position:absolute;top:10px;left:50%;transform:translateX(-50%);pointer-events:none;">
+        <div class="alert" id="alert-temp">⚠ Température élevée — ventilation activée</div>
+        <div class="alert" id="alert-hum">💧 Sécheresse sol — irrigation déclenchée</div>
+        <div class="alert" id="alert-co2">🌿 CO₂ enrichissement actif</div>
+      </div>
+      <div id="ctrls" style="position:absolute;bottom:10px;left:50%;transform:translateX(-50%);display:flex;gap:6px;flex-wrap:wrap;justify-content:center;">
+        <button class="btn active" id="btn-auto" onclick="toggleAuto()">⚙ Auto</button>
+        <button class="btn" id="btn-vent" onclick="toggleSystem('vent')">💨 Vent.</button>
+        <button class="btn" id="btn-irr" onclick="toggleSystem('irr')">💧 Irrig.</button>
+        <button class="btn" id="btn-heat" onclick="toggleSystem('heat')">🔥 Chauff.</button>
+        <button class="btn" id="btn-led" onclick="toggleSystem('led')">🌱 LED</button>
+        <button class="btn" onclick="setScene('day')">Jour</button>
+        <button class="btn" onclick="setScene('night')">Nuit</button>
+        <button class="btn" onclick="setScene('summer')">Été</button>
+        <button class="btn red" onclick="setScene('stress')">Stress</button>
+      </div>
+      <div id="season-label" style="position:absolute;bottom:50px;right:14px;font-family:var(--font-mono);font-size:10px;color:#5a9a5a;"></div>
+    </div>
+    <div class="sig-bar">— STI2D —</div>
+  </div>
+
+  <!-- ═══════════════════════════════════════
+       PANEL 2 — STATION MÉTÉO
+  ═══════════════════════════════════════ -->
+  <div class="sim-panel panel-meteo" id="panel-meteo">
+    <div class="sim-header">
+      <span class="sim-title">Station Météo 3D</span>
+      <span class="sim-subtitle">Capteurs atmosphériques et visualisation en temps réel</span>
+    </div>
+
+    <div id="wrapper" style="position:relative;width:100%;height:520px;background:#060e1a;border-radius:12px;overflow:hidden;">
+      <canvas id="c"></canvas>
+      <div id="ui" style="position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;">
+        <div class="panel" id="panel-left">
+          <div class="panel-title">Atmosphère</div>
+          <div class="metric"><span class="metric-label">Temp</span><span class="metric-val" id="v-temp2">21.4 °C</span></div>
+          <div class="metric"><span class="metric-label">Humidité</span><span class="metric-val" id="v-hum2">58 %</span></div>
+          <div class="metric"><span class="metric-label">Pression</span><span class="metric-val" id="v-pres2">1013 hPa</span></div>
+          <div class="metric"><span class="metric-label">UV Index</span><span class="metric-val" id="v-uv2">3</span></div>
+        </div>
+        <div class="panel" id="panel-right">
+          <div class="panel-title">Vent & Précip.</div>
+          <div class="metric"><span class="metric-label">Vent</span><span class="metric-val" id="v-wind2">12 km/h</span></div>
+          <div class="metric"><span class="metric-label">Direction</span><span class="metric-val" id="v-wdir2">NNE</span></div>
+          <div class="metric"><span class="metric-label">Précip.</span><span class="metric-val" id="v-rain2">0.0 mm</span></div>
+          <div class="metric"><span class="metric-label">Météo</span><span class="metric-val" id="v-cond2">Ensoleillé</span></div>
+        </div>
+      </div>
+      <div class="controls2" style="display:flex;gap:8px;justify-content:center;position:absolute;bottom:12px;left:50%;transform:translateX(-50%);">
+        <button class="btn2 active" id="btn2-sun" onclick="setWeather('sun')">Soleil</button>
+        <button class="btn2" id="btn2-cloud" onclick="setWeather('cloud')">Nuageux</button>
+        <button class="btn2" id="btn2-rain" onclick="setWeather('rain')">Pluie</button>
+        <button class="btn2" id="btn2-storm" onclick="setWeather('storm')">Orage</button>
+        <button class="btn2" id="btn2-snow" onclick="setWeather('snow')">Neige</button>
+      </div>
+    </div>
+    <div class="sig-bar">— STI2D —</div>
+  </div>
+
+  <!-- ═══════════════════════════════════════
+       PANEL 3 — MAIN ROBOTIQUE
+  ═══════════════════════════════════════ -->
+  <div class="sim-panel panel-main" id="panel-main">
+    <div class="sim-header">
+      <span class="sim-title">Main Robotique & Gant Arduino</span>
+      <span class="sim-subtitle">Simulation de capture de mouvement et servomoteurs</span>
+    </div>
+
+    <div id="wrap3" style="position:relative;width:100%;height:600px;background:#0d0d0d;border-radius:12px 12px 0 0;overflow:hidden;cursor:grab;">
+      <canvas id="c3" style="display:block;width:100%;height:100%;"></canvas>
+      <div id="conn" style="position:absolute;top:10px;left:50%;transform:translateX(-50%);background:rgba(10,10,20,0.92);border:1px solid rgba(80,160,255,0.28);border-radius:8px;padding:4px 12px;display:flex;gap:10px;pointer-events:all;">
+        <div class="ci on" id="ci-wifi" onclick="setConn('wifi')"><div class="cd lit blink" id="cd-wifi"></div>WiFi</div>
+        <div class="ci" id="ci-bt" onclick="setConn('bt')"><div class="cd" id="cd-bt"></div>Bluetooth</div>
+        <div class="ci" id="ci-wire" onclick="setConn('wire')"><div class="cd" id="cd-wire"></div>Filaire</div>
+      </div>
+      <div id="hud3" style="position:absolute;top:10px;left:10px;right:10px;display:flex;gap:6px;pointer-events:none;">
+        <div class="pnl3">
+          <div class="pt">Flex sensors</div>
+          <div class="r"><span class="l3">Pouce</span><span class="v3 g3" id="s0">0°</span></div>
+          <div class="r"><span class="l3">Index</span><span class="v3 g3" id="s1">0°</span></div>
+          <div class="r"><span class="l3">Majeur</span><span class="v3 g3" id="s2">0°</span></div>
+          <div class="r"><span class="l3">Annulaire</span><span class="v3 g3" id="s3">0°</span></div>
+          <div class="r"><span class="l3">Auriculaire</span><span class="v3 g3" id="s4">0°</span></div>
+        </div>
+        <div class="pnl3">
+          <div class="pt">Arduino / Servos</div>
+          <div class="r"><span class="l3">Servo pouce</span><span class="v3 b3" id="sv0">90°</span></div>
+          <div class="r"><span class="l3">Servo index</span><span class="v3 b3" id="sv1">90°</span></div>
+          <div class="r"><span class="l3">Servo maj.</span><span class="v3 b3" id="sv2">90°</span></div>
+          <div class="r"><span class="l3">Servo ann.</span><span class="v3 b3" id="sv3">90°</span></div>
+          <div class="r"><span class="l3">Servo aur.</span><span class="v3 b3" id="sv4">90°</span></div>
+        </div>
+        <div class="pnl3">
+          <div class="pt">Système</div>
+          <div class="r"><span class="l3">Connexion</span><span class="v3 g3" id="vc">WiFi</span></div>
+          <div class="r"><span class="l3">Latence</span><span class="v3 b3" id="vl">12 ms</span></div>
+          <div class="r"><span class="l3">ADC pouce</span><span class="v3 y3" id="va0">512</span></div>
+          <div class="r"><span class="l3">ADC index</span><span class="v3 y3" id="va1">512</span></div>
+          <div class="r"><span class="l3">Batterie</span><span class="v3 g3" id="vb">94%</span></div>
+        </div>
+        <div class="pnl3">
+          <div class="pt">Capteurs extras</div>
+          <div class="r"><span class="l3">MPU-6050</span><span class="v3 p3" id="vimu">0.01g</span></div>
+          <div class="r"><span class="l3">FSR paume</span><span class="v3 o3" id="vfsr">0.3N</span></div>
+          <div class="r"><span class="l3">Temp. carte</span><span class="v3 y3" id="vt">34°C</span></div>
+          <div class="r"><span class="l3">Mode</span><span class="v3 g3" id="vm">Miroir</span></div>
+          <div class="r"><span class="l3">FPS sync</span><span class="v3 b3" id="vfps">60</span></div>
+        </div>
+      </div>
+      <div id="gbar" style="position:absolute;bottom:46px;left:50%;transform:translateX(-50%);display:flex;gap:5px;flex-wrap:wrap;justify-content:center;">
+        <button class="gb" id="g-open" onclick="setG('open')">Main ouverte</button>
+        <button class="gb" id="g-fist" onclick="setG('fist')">Poing</button>
+        <button class="gb" id="g-pinch" onclick="setG('pinch')">Pincement</button>
+        <button class="gb" id="g-point" onclick="setG('point')">Pointer</button>
+        <button class="gb" id="g-peace" onclick="setG('peace')">Victoire</button>
+        <button class="gb" id="g-ok" onclick="setG('ok')">OK</button>
+        <button class="gb on" id="g-mirror" onclick="setG('mirror')">Miroir temps reel</button>
+      </div>
+      <div id="status3" style="position:absolute;bottom:10px;right:12px;font-family:monospace;font-size:9.5px;color:#2a4a7a;"></div>
+    </div>
+    <div class="sig-bar">— STI2D —</div>
+  </div>
+
+</div>
+
+<div id="footer">© Dr. A. BLORFAN — Simulateurs 3D Interactifs &nbsp;·&nbsp; Serre · Météo · Robotique</div>
+
+<!-- ═══════════════════ STYLES INLINE ═══════════════════ -->
+<style>
+/* SERRE styles */
+.pnl{background:rgba(5,20,5,0.82);border:1px solid rgba(60,180,60,0.3);border-radius:9px;padding:8px 12px;color:#c8f0c8;font-family:var(--font-mono);font-size:11px;pointer-events:all;flex:1;}
+.ptitle{font-size:9px;color:#5a9a5a;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;}
+.row{display:flex;justify-content:space-between;gap:8px;margin:3px 0;}
+.lbl{color:#5a9a5a;}.val{font-weight:500;}
+.ok{color:#44ff88;}.warn{color:#ffcc44;}.danger{color:#ff6644;}.blue{color:#44ccff;}.purple{color:#cc88ff;}
+.alert{background:rgba(255,100,40,0.9);color:#fff;border-radius:6px;padding:5px 14px;font-size:11px;font-family:var(--font-mono);margin-bottom:4px;text-align:center;display:none;}
+.btn{background:rgba(5,25,5,0.85);border:1px solid rgba(60,180,60,0.35);color:#88cc88;border-radius:6px;padding:5px 13px;font-size:11px;cursor:pointer;font-family:var(--font-sans);transition:all .2s;}
+.btn:hover{background:rgba(40,100,40,0.5);color:#ccffcc;}
+.btn.active{background:rgba(30,90,30,0.7);border-color:rgba(80,220,80,0.7);color:#aaffaa;}
+.btn.red{border-color:rgba(255,80,40,0.4);color:#ff9977;}
+.btn.red.active{background:rgba(100,30,10,0.7);border-color:rgba(255,100,60,0.7);color:#ffbbaa;}
+
+/* METEO styles */
+.panel{background:rgba(10,20,40,0.75);border:1px solid rgba(100,180,255,0.25);border-radius:10px;padding:10px 14px;color:#e0f0ff;font-family:var(--font-mono);pointer-events:all;min-width:130px;}
+.panel-title{font-size:10px;color:#88aacc;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;}
+.metric{display:flex;justify-content:space-between;gap:12px;margin:4px 0;font-size:13px;}
+.metric-label{color:#88aacc;}
+.metric-val{color:#7df4ff;font-weight:500;}
+.metric-val.warn{color:#ffcc44;}
+.metric-val.danger{color:#ff6655;}
+.btn2{background:rgba(10,20,40,0.75);border:1px solid rgba(100,180,255,0.3);color:#88ccff;border-radius:6px;padding:6px 14px;font-size:12px;cursor:pointer;font-family:var(--font-sans);transition:background 0.2s;}
+.btn2:hover{background:rgba(50,100,180,0.4);color:#e0f4ff;}
+.btn2.active{background:rgba(50,100,180,0.5);border-color:rgba(100,180,255,0.7);color:#fff;}
+
+/* MAIN ROBOTIQUE styles */
+.pnl3{background:rgba(10,10,15,0.88);border:1px solid rgba(80,160,255,0.22);border-radius:8px;padding:7px 10px;font-family:monospace;font-size:10.5px;flex:1;pointer-events:all;}
+.pt{font-size:9px;color:#3a6aaa;text-transform:uppercase;letter-spacing:.08em;margin-bottom:5px;}
+.r{display:flex;justify-content:space-between;margin:2.5px 0;}
+.l3{color:#3a6aaa;}.v3{font-weight:600;}
+.g3{color:#33ee99;}.b3{color:#44aaff;}.y3{color:#ffcc33;}.p3{color:#cc77ff;}.o3{color:#ff8844;}
+.ci{display:flex;align-items:center;gap:5px;font-size:10px;font-family:monospace;color:#3a6aaa;cursor:pointer;padding:3px 8px;border-radius:5px;border:1px solid transparent;transition:.2s;}
+.ci.on{border-color:rgba(60,200,255,.5);color:#44ddff;background:rgba(20,60,120,.45);}
+.cd{width:6px;height:6px;border-radius:50%;background:#1a2a3a;}
+.cd.lit{background:#33ff88;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+.cd.blink{animation:blink .65s infinite;}
+.gb{background:rgba(10,10,20,.88);border:1px solid rgba(80,160,255,.28);color:#4a7acc;border-radius:6px;padding:4px 10px;font-size:10.5px;cursor:pointer;font-family:monospace;transition:.18s;}
+.gb:hover{background:rgba(20,60,120,.45);color:#aad4ff;}
+.gb.on{background:rgba(15,60,140,.6);border-color:rgba(80,200,255,.6);color:#44ddff;}
+</style>
+
+<!-- Three.js -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+<!-- ═══════════════════ NAVIGATION SCRIPT ═══════════════════ -->
+<script>
+const _initialized = { serre: false, meteo: false, main: false };
+
+function showPanel(name) {
+  document.querySelectorAll('.sim-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+  document.querySelector('.tab-' + name).classList.add('active');
+
+  if (!_initialized[name]) {
+    _initialized[name] = true;
+    if (name === 'meteo') initMeteo();
+    if (name === 'main')  initMain();
+  }
+}
+</script>
+
+<!-- ═══════════════════ SERRE SCRIPT ═══════════════════ -->
+<script>
+(function(){
+  const wrap=document.getElementById('wrap');
+  const W=wrap.clientWidth,H=wrap.clientHeight;
+  const cv=document.getElementById('gc');
+  cv.width=W;cv.height=H;
+  const sceneS=new THREE.Scene();
+  const cameraS=new THREE.PerspectiveCamera(42,W/H,0.1,200);
+  cameraS.position.set(9,7,13);cameraS.lookAt(0,2,0);
+  const rendererS=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
+  rendererS.setSize(W,H);rendererS.shadowMap.enabled=true;
+  Math.clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  const lerp=(a,b,t)=>a+(b-a)*t;
+  let autoMode=true,systems={vent:false,irr:false,heat:false,led:false};
+  let sceneMode='day',tick=0;
+  const sceneProfiles={
+    day:  {sky:[0.05,0.18,0.08],extTemp:22,sun:1.1,solar:180,label:'☀️ Journée ensoleillée'},
+    night:{sky:[0.02,0.04,0.08],extTemp:14,sun:0.05,solar:0,label:'🌙 Nuit'},
+    summer:{sky:[0.04,0.20,0.05],extTemp:36,sun:1.4,solar:240,label:'🌡️ Canicule estivale'},
+    stress:{sky:[0.10,0.14,0.06],extTemp:8,sun:0.3,solar:20,label:'🌧️ Froid & couvert'}
+  };
+  window.setScene=function(s){sceneMode=s;};
+  window.toggleAuto=function(){
+    autoMode=!autoMode;
+    document.getElementById('btn-auto').classList.toggle('active',autoMode);
+    document.getElementById('v-auto').textContent=autoMode?'ON':'MANUEL';
+    document.getElementById('v-auto').className='val '+(autoMode?'ok':'warn');
+  };
+  window.toggleSystem=function(s){
+    if(autoMode)return;
+    systems[s]=!systems[s];
+    document.getElementById('btn-'+s).classList.toggle('active',systems[s]);
+  };
+  const gnd=new THREE.Mesh(new THREE.PlaneGeometry(18,18),new THREE.MeshLambertMaterial({color:0x1a2a10}));
+  gnd.rotation.x=-Math.PI/2;gnd.receiveShadow=true;sceneS.add(gnd);
+  const grid=new THREE.GridHelper(18,18,0x1a3a10,0x0f200a);grid.position.y=0.001;sceneS.add(grid);
+  const floorIn=new THREE.Mesh(new THREE.PlaneGeometry(7.2,4.2),new THREE.MeshLambertMaterial({color:0x2a2a1a}));
+  floorIn.rotation.x=-Math.PI/2;floorIn.position.y=0.002;sceneS.add(floorIn);
+  function glassPanel(w,h,d,x,y,z){
+    const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshLambertMaterial({color:0x88ddff,transparent:true,opacity:0.22,side:THREE.DoubleSide}));
+    m.position.set(x,y,z);sceneS.add(m);return m;
+  }
+  function frame(w,h,d,x,y,z,color=0x448844){
+    const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshLambertMaterial({color}));
+    m.position.set(x,y,z);m.castShadow=true;sceneS.add(m);return m;
+  }
+  const glFront=glassPanel(7.2,3.0,0.04,0,1.5,-2.1);
+  const glBack=glassPanel(7.2,3.0,0.04,0,1.5,2.1);
+  const glL=glassPanel(0.04,3.0,4.2,-3.6,1.5,0);
+  const glR=glassPanel(0.04,3.0,4.2,3.6,1.5,0);
+  const glRoofL=glassPanel(7.2,0.04,2.4,0,3.15,-1.1);glRoofL.rotation.x=Math.PI/8;
+  const glRoofR=glassPanel(7.2,0.04,2.4,0,3.15,1.1);glRoofR.rotation.x=-Math.PI/8;
+  [-3.5,-1.2,1.2,3.5].forEach(x=>{
+    frame(0.06,3.0,0.06,x,1.5,-2.1,0x3a7a3a);frame(0.06,3.0,0.06,x,1.5,2.1,0x3a7a3a);
+  });
+  frame(7.2,0.06,0.06,0,3.0,-2.1,0x3a7a3a);frame(7.2,0.06,0.06,0,3.0,2.1,0x3a7a3a);
+  frame(7.2,0.06,0.06,0,0.0,-2.1,0x3a7a3a);frame(7.2,0.06,0.06,0,0.0,2.1,0x3a7a3a);
+  frame(0.06,0.06,4.2,-3.5,3.0,0,0x3a7a3a);frame(0.06,0.06,4.2,3.5,3.0,0,0x3a7a3a);
+  frame(7.2,0.1,0.1,0,3.5,0,0x3a7a3a);
+  [-3.5,-1.2,1.2,3.5].forEach(x=>{
+    const rb=new THREE.Mesh(new THREE.BoxGeometry(0.07,1.2,0.07),new THREE.MeshLambertMaterial({color:0x3a7a3a}));
+    rb.rotation.x=Math.PI/8;rb.position.set(x,3.2,-1.0);sceneS.add(rb);
+    const rb2=rb.clone();rb2.rotation.x=-Math.PI/8;rb2.position.set(x,3.2,1.0);sceneS.add(rb2);
+  });
+  frame(0.06,2.4,0.06,-0.55,1.2,-2.1,0x558855);frame(0.06,2.4,0.06,0.55,1.2,-2.1,0x558855);frame(1.16,0.06,0.06,0,2.45,-2.1,0x558855);
+  function bed(x,z,w,d,h=0.22){
+    const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshLambertMaterial({color:0x3a2010}));
+    b.position.set(x,h/2,z);b.castShadow=true;b.receiveShadow=true;sceneS.add(b);
+    const soil=new THREE.Mesh(new THREE.BoxGeometry(w-0.1,0.04,d-0.1),new THREE.MeshLambertMaterial({color:0x2a1808}));
+    soil.position.set(x,h+0.02,z);sceneS.add(soil);
+  }
+  bed(-2.2,0,2.4,3.2);bed(2.2,0,2.4,3.2);bed(0,0,1.2,3.2,0.18);
+  const plantGroup=new THREE.Group();sceneS.add(plantGroup);
+  const plantMeshes=[];
+  function addPlant(x,y,z,h,color=0x228833){
+    const stem=new THREE.Mesh(new THREE.CylinderGeometry(0.025,0.035,h,6),new THREE.MeshLambertMaterial({color:0x446622}));
+    stem.position.set(x,y+h/2,z);plantGroup.add(stem);
+    [0,1.05,2.1,3.15].forEach(a=>{
+      const lf=new THREE.Mesh(new THREE.SphereGeometry(0.12+Math.random()*0.08,6,5),new THREE.MeshLambertMaterial({color}));
+      lf.scale.y=0.55;lf.position.set(x+Math.cos(a)*0.14,y+h*0.7+Math.random()*0.15,z+Math.sin(a)*0.14);
+      plantGroup.add(lf);plantMeshes.push(lf);
+    });
+    const top=new THREE.Mesh(new THREE.SphereGeometry(0.16,7,6),new THREE.MeshLambertMaterial({color}));
+    top.scale.y=0.7;top.position.set(x,y+h+0.12,z);plantGroup.add(top);plantMeshes.push(top);
+  }
+  for(let i=0;i<5;i++){addPlant(-2.2+i*0.55-1.0,0.22,0.8,0.4+Math.random()*0.5);}
+  for(let i=0;i<5;i++){addPlant(-2.2+i*0.55-1.0,0.22,-0.8,0.35+Math.random()*0.4,0x33aa44);}
+  for(let i=0;i<5;i++){addPlant(1.0+i*0.52,0.22,0.7,0.45+Math.random()*0.5,0x22bb33);}
+  for(let i=0;i<5;i++){addPlant(1.0+i*0.52,0.22,-0.7,0.38+Math.random()*0.45);}
+  [-2.0,0,2.0].forEach(x=>{
+    const stk=new THREE.Mesh(new THREE.CylinderGeometry(0.02,0.03,1.1,6),new THREE.MeshLambertMaterial({color:0x3a5a10}));
+    stk.position.set(x,0.77,0);plantGroup.add(stk);
+    [0.3,0.65,1.0].forEach(yy=>{
+      const f=new THREE.Mesh(new THREE.SphereGeometry(0.07,7,6),new THREE.MeshLambertMaterial({color:0xdd3311}));
+      f.position.set(x+0.1,yy+0.22,(Math.random()-0.5)*0.2);plantGroup.add(f);
+    });
+    const lv=new THREE.Mesh(new THREE.SphereGeometry(0.22,6,5),new THREE.MeshLambertMaterial({color:0x228833}));
+    lv.scale.y=0.5;lv.position.set(x,1.1,0);plantGroup.add(lv);
+  });
+  const pipemat=new THREE.MeshLambertMaterial({color:0x223344});
+  [-2.2,2.2].forEach(x=>{
+    const pipe=new THREE.Mesh(new THREE.CylinderGeometry(0.02,0.02,3.6,8),pipemat);
+    pipe.rotation.x=Math.PI/2;pipe.position.set(x,0.32,0);sceneS.add(pipe);
+    [-1.4,-0.7,0,0.7,1.4].forEach(z=>{
+      const d=new THREE.Mesh(new THREE.CylinderGeometry(0.015,0.015,0.18,6),new THREE.MeshLambertMaterial({color:0x334455}));
+      d.position.set(x,0.22,z);sceneS.add(d);
+    });
+  });
+  const dropGeo=new THREE.SphereGeometry(0.025,5,5);
+  const drops=[];
+  for(let i=0;i<40;i++){
+    const d=new THREE.Mesh(dropGeo,new THREE.MeshLambertMaterial({color:0x44aaff,transparent:true,opacity:0.8}));
+    const pipe=Math.random()<0.5?-2.2:2.2;
+    d.position.set(pipe,0.32,(Math.random()-0.5)*3.4);
+    d.userData={z:d.position.z,pipe};d.visible=false;sceneS.add(d);drops.push(d);
+  }
+  const fanGroup1=new THREE.Group();fanGroup1.position.set(-3.5,2.5,0);sceneS.add(fanGroup1);
+  const fanGroup2=new THREE.Group();fanGroup2.position.set(3.5,2.5,0);sceneS.add(fanGroup2);
+  [fanGroup1,fanGroup2].forEach(fg=>{
+    const hub=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.1,0.06,8),new THREE.MeshLambertMaterial({color:0x445544}));
+    hub.rotation.z=Math.PI/2;fg.add(hub);
+    for(let i=0;i<4;i++){
+      const blade=new THREE.Mesh(new THREE.BoxGeometry(0.35,0.08,0.03),new THREE.MeshLambertMaterial({color:0x667766}));
+      blade.position.set(0.18*Math.cos(i*Math.PI/2),0.18*Math.sin(i*Math.PI/2),0);blade.rotation.z=i*Math.PI/2;fg.add(blade);
+    }
+  });
+  const ledGroup=new THREE.Group();ledGroup.position.y=2.85;sceneS.add(ledGroup);
+  [-2.2,0,2.2].forEach(x=>{
+    const bar=new THREE.Mesh(new THREE.BoxGeometry(0.8,0.05,0.1),new THREE.MeshLambertMaterial({color:0x222222}));
+    bar.position.set(x,0,0);ledGroup.add(bar);
+    [-0.32,-0.16,0,0.16,0.32].forEach(dx=>{
+      const led=new THREE.Mesh(new THREE.BoxGeometry(0.05,0.02,0.08),new THREE.MeshLambertMaterial({color:0xcc44ff,emissive:0xaa22ff}));
+      led.position.set(x+dx,-0.03,0);ledGroup.add(led);
+    });
+  });
+  const spGroup=new THREE.Group();spGroup.position.set(5,0,0);sceneS.add(spGroup);
+  const spBase=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.08,1.2,8),new THREE.MeshLambertMaterial({color:0x555555}));
+  spBase.position.y=0.6;spGroup.add(spBase);
+  const spPanel=new THREE.Mesh(new THREE.BoxGeometry(1.4,0.04,0.9),new THREE.MeshLambertMaterial({color:0x113388}));
+  spPanel.rotation.x=-Math.PI/6;spPanel.position.set(0,1.3,0);spGroup.add(spPanel);
+  const spGlass=new THREE.Mesh(new THREE.BoxGeometry(1.3,0.02,0.82),new THREE.MeshLambertMaterial({color:0x2255cc,emissive:0x112244}));
+  spGlass.rotation.x=-Math.PI/6;spGlass.position.set(0,1.31,0);spGroup.add(spGlass);
+  const tank=new THREE.Mesh(new THREE.CylinderGeometry(0.45,0.45,1.1,14),new THREE.MeshLambertMaterial({color:0x224433,transparent:true,opacity:0.7}));
+  tank.position.set(-5.2,0.55,0);sceneS.add(tank);
+  const waterLevel=new THREE.Mesh(new THREE.CylinderGeometry(0.42,0.42,0.7,14),new THREE.MeshLambertMaterial({color:0x2266aa,transparent:true,opacity:0.5}));
+  waterLevel.position.set(-5.2,0.36,0);sceneS.add(waterLevel);
+  [-1.8,1.8].forEach(z=>{
+    const hp=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,6.8,8),new THREE.MeshLambertMaterial({color:0x884422}));
+    hp.rotation.x=Math.PI/2;hp.position.set(0,0.12,z);sceneS.add(hp);
+  });
+  function sensorPost(x,y,z,color=0x44aa88){
+    const post=new THREE.Mesh(new THREE.CylinderGeometry(0.02,0.02,0.5,6),new THREE.MeshLambertMaterial({color:0x444444}));
+    post.position.set(x,y+0.25,z);sceneS.add(post);
+    const head=new THREE.Mesh(new THREE.BoxGeometry(0.1,0.08,0.05),new THREE.MeshLambertMaterial({color}));
+    head.position.set(x,y+0.52,z);sceneS.add(head);
+    const led=new THREE.Mesh(new THREE.SphereGeometry(0.02,6,6),new THREE.MeshLambertMaterial({color:0x00ff44,emissive:0x00ff44}));
+    led.position.set(x+0.04,y+0.55,z);sceneS.add(led);return led;
+  }
+  const sensors=[];
+  sensors.push(sensorPost(-1.0,0.22,0.0,0x44aaff));
+  sensors.push(sensorPost(1.0,0.22,0.0,0xffaa22));
+  sensors.push(sensorPost(0.0,0.22,1.5,0xaa44ff));
+  const co2tank=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.1,0.5,10),new THREE.MeshLambertMaterial({color:0x888888}));
+  co2tank.position.set(3.2,0.25,-1.8);sceneS.add(co2tank);
+  const co2ps=[];
+  for(let i=0;i<30;i++){
+    const p=new THREE.Mesh(new THREE.SphereGeometry(0.04,4,4),new THREE.MeshLambertMaterial({color:0x88ffcc,transparent:true,opacity:0.4}));
+    p.position.set((Math.random()-0.5)*6,Math.random()*2.5,(Math.random()-0.5)*3.5);
+    p.userData.vy=0.3+Math.random()*0.4;p.visible=false;sceneS.add(p);co2ps.push(p);
+  }
+  const ambient=new THREE.AmbientLight(0x203020,0.9);sceneS.add(ambient);
+  const sun3=new THREE.DirectionalLight(0xffffee,1.0);
+  sun3.position.set(10,14,6);sun3.castShadow=true;sun3.shadow.mapSize.set(1024,1024);sceneS.add(sun3);
+  const fillL=new THREE.DirectionalLight(0x4488ff,0.25);fillL.position.set(-6,4,-4);sceneS.add(fillL);
+  const ledLight=new THREE.PointLight(0xcc66ff,0,4);ledLight.position.set(0,2.8,0);sceneS.add(ledLight);
+  const heatLight=new THREE.PointLight(0xff4400,0,3);heatLight.position.set(0,0.2,0);sceneS.add(heatLight);
+  let camA=0.45,camP=0.42,camD=15,dragging=false,lx=0,ly=0;
+  wrap.addEventListener('mousedown',e=>{dragging=true;lx=e.clientX;ly=e.clientY;});
+  window.addEventListener('mouseup',()=>dragging=false);
+  window.addEventListener('mousemove',e=>{
+    if(!dragging)return;
+    camA+=(e.clientX-lx)*0.004;camP=Math.clamp(camP+(e.clientY-ly)*0.003,0.12,1.1);
+    lx=e.clientX;ly=e.clientY;
+  });
+  wrap.addEventListener('wheel',e=>{camD=Math.clamp(camD+e.deltaY*0.012,5,25);e.preventDefault();},{passive:false});
+  wrap.addEventListener('touchstart',e=>{lx=e.touches[0].clientX;ly=e.touches[0].clientY;},{passive:true});
+  wrap.addEventListener('touchmove',e=>{
+    camA+=(e.touches[0].clientX-lx)*0.004;camP=Math.clamp(camP+(e.touches[0].clientY-ly)*0.003,0.12,1.1);
+    lx=e.touches[0].clientX;ly=e.touches[0].clientY;
+  },{passive:true});
+  function noiseS(t,f,a){return Math.sin(t*f)*a+Math.cos(t*f*1.6)*a*0.4;}
+  let prevTS=performance.now();
+  function animateS(ts){
+    requestAnimationFrame(animateS);
+    const dt=Math.min((ts-prevTS)/1000,0.05);prevTS=ts;tick+=dt;
+    const sp=sceneProfiles[sceneMode];
+    if(autoMode){
+      const intTemp=sp.extTemp+3+noiseS(tick,0.2,1.5);
+      systems.vent=intTemp>28||sceneMode==='summer';
+      systems.heat=sp.extTemp<14||sceneMode==='stress';
+      systems.irr=(Math.sin(tick*0.05)>0.5);
+      systems.led=sceneMode==='night'||sceneMode==='stress';
+    }
+    const tint=sceneMode==='night'?0.15:sceneMode==='stress'?0.28:0.22;
+    [glFront,glBack,glL,glR,glRoofL,glRoofR].forEach(g=>g.material.opacity=tint);
+    fanGroup1.rotation.x+=dt*(systems.vent?8:0.3);
+    fanGroup2.rotation.x-=dt*(systems.vent?8:0.3);
+    ledLight.intensity=systems.led?1.2:0;
+    ledGroup.children.forEach(m=>{if(m.material&&m.material.emissive)m.material.emissiveIntensity=systems.led?1:0;});
+    heatLight.intensity=systems.heat?0.8+Math.sin(tick*3)*0.15:0;
+    spGlass.material.emissiveIntensity=sp.solar>100?0.3+Math.sin(tick*2)*0.08:0.02;
+    plantMeshes.forEach((p,i)=>{p.rotation.z=Math.sin(tick*0.7+i*0.4)*(systems.vent?0.06:0.015);});
+    co2ps.forEach((p,i)=>{
+      p.visible=systems.led||sceneMode==='day';
+      if(p.visible){p.position.y+=dt*p.userData.vy*0.4;if(p.position.y>2.6){p.position.y=0.1;p.position.x=(Math.random()-0.5)*6;}p.material.opacity=0.15+Math.sin(tick+i)*0.12;}
+    });
+    drops.forEach(d=>{
+      d.visible=systems.irr;
+      if(systems.irr){d.position.y-=dt*1.2;if(d.position.y<0.0){d.position.y=0.32;}}
+    });
+    sensors.forEach((s,i)=>{s.material.emissiveIntensity=0.4+Math.sin(tick*2+i)*0.6;});
+    rendererS.setClearColor(new THREE.Color(sp.sky[0],sp.sky[1],sp.sky[2]),1);
+    sun3.intensity=sp.sun;ambient.intensity=sceneMode==='night'?0.25:0.7;
+    if(Math.floor(tick*8)%4===0){
+      const t=sp.extTemp+3+noiseS(tick,0.2,1.5);
+      const hum=55+noiseS(tick,0.15,8)+(systems.irr?12:0);
+      const co2=820+noiseS(tick,0.1,60)+(systems.led?80:0);
+      const lux=sceneMode==='night'?800:sceneMode==='stress'?8000:28000+noiseS(tick,0.3,5000);
+      const soil=50+noiseS(tick,0.08,10)+(systems.irr?18:0);
+      const ph=6.8+noiseS(tick,0.05,0.2);
+      const tk=74-tick*0.01;
+      const batt=88+noiseS(tick,0.03,3)-systems.heat*8-systems.led*3;
+      const $=id=>document.getElementById(id);
+      const cl=(el,v,ok,w,d)=>{el.className='val '+(v>d?'danger':v>w?'warn':ok?'ok':'');};
+      $('v-temp').textContent=t.toFixed(1)+' °C';cl($('v-temp'),t,true,30,36);
+      $('v-hum').textContent=Math.round(Math.clamp(hum,0,100))+' %';cl($('v-hum'),hum,true,80,95);
+      $('v-co2').textContent=Math.round(co2)+' ppm';$('v-co2').className='val '+(co2>1500?'danger':co2>1100?'warn':'ok');
+      $('v-lux').textContent=Math.round(lux)+' lux';$('v-lux').className='val '+(lux<2000?'warn':'ok');
+      $('v-soil').textContent=Math.round(Math.clamp(soil,0,100))+' %';cl($('v-soil'),100-soil,true,40,20);
+      $('v-ph').textContent=ph.toFixed(1);$('v-ph').className='val '+(ph<6.0||ph>7.2?'warn':'ok');
+      $('v-tank').textContent=Math.round(Math.clamp(tk,0,100))+' %';$('v-tank').className='val '+(tk<25?'danger':tk<40?'warn':'blue');
+      $('v-irr').textContent=systems.irr?'ON':'OFF';$('v-irr').className='val '+(systems.irr?'blue':'');
+      $('v-vent').textContent=systems.vent?'ON':'OFF';$('v-vent').className='val '+(systems.vent?'ok':'');
+      $('v-shutter').textContent=systems.vent?'Entrouverts':'Fermés';
+      $('v-heat').textContent=systems.heat?'ON':'OFF';$('v-heat').className='val '+(systems.heat?'warn':'');
+      $('v-led').textContent=systems.led?'ON':'OFF';$('v-led').className='val '+(systems.led?'purple':'');
+      $('v-solar').textContent=Math.round(sp.solar+noiseS(tick,0.5,15))+' W';
+      const conso=42+(systems.vent?35:0)+(systems.heat?120:0)+(systems.led?45:0)+(systems.irr?15:0);
+      $('v-conso').textContent=conso+' W';$('v-conso').className='val '+(conso>150?'warn':'');
+      $('v-batt').textContent=Math.round(Math.clamp(batt,0,100))+' %';$('v-batt').className='val '+(batt<30?'danger':batt<50?'warn':'ok');
+      $('alert-temp').style.display=systems.vent&&sceneMode==='summer'?'block':'none';
+      $('alert-hum').style.display=systems.irr&&soil<45?'block':'none';
+      $('alert-co2').style.display=systems.led&&co2>900?'block':'none';
+    }
+    const cx=camD*Math.sin(camA)*Math.cos(camP);
+    const cy=camD*Math.sin(camP)+1;
+    const cz=camD*Math.cos(camA)*Math.cos(camP);
+    cameraS.position.set(cx,cy,cz);cameraS.lookAt(0,2,0);
+    rendererS.render(sceneS,cameraS);
+  }
+  animateS(performance.now());
+})();
+</script>
+
+<!-- ═══════════════════ STATION MÉTÉO SCRIPT ═══════════════════ -->
+<script>
+function initMeteo(){
+  const wrapper=document.getElementById('wrapper');
+  const canvas=document.getElementById('c');
+  const W=wrapper.clientWidth,H=wrapper.clientHeight;
+  canvas.width=W;canvas.height=H;
+  const sceneM=new THREE.Scene();
+  const cameraM=new THREE.PerspectiveCamera(45,W/H,0.1,200);
+  cameraM.position.set(6,5,10);cameraM.lookAt(0,1,0);
+  const rendererM=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+  rendererM.setSize(W,H);rendererM.shadowMap.enabled=true;rendererM.shadowMap.type=THREE.PCFSoftShadowMap;
+  let weather='sun';
+  const weatherProfiles={
+    sun:  {temp:24.5,hum:42,pres:1018,uv:7,wind:8, wdir:'NNE',rain:0.0,cond:'Ensoleillé', sky:[0.12,0.28,0.65],fog:0,   rainInt:0,snowInt:0,lightInt:0},
+    cloud:{temp:18.2,hum:68,pres:1008,uv:2,wind:18,wdir:'ONO',rain:0.0,cond:'Nuageux',    sky:[0.18,0.22,0.32],fog:0.3, rainInt:0,snowInt:0,lightInt:0},
+    rain: {temp:14.1,hum:88,pres:998, uv:1,wind:32,wdir:'SSO',rain:4.7,cond:'Pluvieux',   sky:[0.08,0.10,0.18],fog:0.5, rainInt:1,snowInt:0,lightInt:0},
+    storm:{temp:11.8,hum:95,pres:982, uv:0,wind:72,wdir:'SO', rain:12.3,cond:'Orage',     sky:[0.04,0.04,0.10],fog:0.7, rainInt:2,snowInt:0,lightInt:1},
+    snow: {temp:-2.1,hum:78,pres:1022,uv:1,wind:14,wdir:'NNO',rain:0.0,cond:'Neige',      sky:[0.30,0.35,0.45],fog:0.35,rainInt:0,snowInt:1,lightInt:0}
+  };
+  function lerpM(a,b,t){return a+(b-a)*Math.clamp(t,0,1);}
+  Math.clamp=Math.clamp||((v,a,b)=>Math.max(a,Math.min(b,v)));
+  window.setWeather=function(w){
+    weather=w;
+    document.querySelectorAll('.btn2').forEach(b=>b.classList.remove('active'));
+    document.getElementById('btn2-'+w).classList.add('active');
+    updateClouds();
+  };
+  const gGeo=new THREE.PlaneGeometry(20,20,32,32);
+  const gMat=new THREE.MeshLambertMaterial({color:0x1a3a1a});
+  const ground=new THREE.Mesh(gGeo,gMat);
+  ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;sceneM.add(ground);
+  const gridM=new THREE.GridHelper(20,20,0x1a4a2a,0x112211);
+  gridM.position.y=0.002;sceneM.add(gridM);
+  function box(w,h,d,color,y,x=0,z=0){
+    const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshLambertMaterial({color}));
+    m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;sceneM.add(m);return m;
+  }
+  function cyl(rT,rB,h,color,y,x=0,z=0){
+    const m=new THREE.Mesh(new THREE.CylinderGeometry(rT,rB,h,16),new THREE.MeshLambertMaterial({color}));
+    m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;sceneM.add(m);return m;
+  }
+  const mast=cyl(0.06,0.08,3.0,0xaaaaaa,1.5);
+  cyl(0.3,0.35,0.15,0x888888,0.075);box(0.8,0.08,0.8,0x777777,0.04);
+  const arm=box(1.5,0.06,0.06,0xaaaaaa,2.8);
+  const anemoGroup=new THREE.Group();anemoGroup.position.set(0.65,3.1,0);sceneM.add(anemoGroup);
+  for(let i=0;i<3;i++){
+    const ang=(i/3)*Math.PI*2;
+    const spoke=new THREE.Mesh(new THREE.CylinderGeometry(0.012,0.012,0.22,8),new THREE.MeshLambertMaterial({color:0xcccccc}));
+    spoke.rotation.z=Math.PI/2;spoke.position.set(Math.cos(ang)*0.11,0,Math.sin(ang)*0.11);anemoGroup.add(spoke);
+    const cup=new THREE.Mesh(new THREE.SphereGeometry(0.045,8,6),new THREE.MeshLambertMaterial({color:0xdddddd}));
+    cup.position.set(Math.cos(ang)*0.22,0,Math.sin(ang)*0.22);anemoGroup.add(cup);
+  }
+  const anemoShaft=new THREE.Mesh(new THREE.CylinderGeometry(0.02,0.02,0.15,8),new THREE.MeshLambertMaterial({color:0x999999}));
+  anemoGroup.add(anemoShaft);
+  const vaneGroup=new THREE.Group();vaneGroup.position.set(-0.65,3.0,0);sceneM.add(vaneGroup);
+  const vaneArrow=new THREE.Mesh(new THREE.ConeGeometry(0.04,0.2,6),new THREE.MeshLambertMaterial({color:0xff6633}));
+  vaneArrow.rotation.z=-Math.PI/2;vaneArrow.position.x=0.15;vaneGroup.add(vaneArrow);
+  const vaneStick=new THREE.Mesh(new THREE.CylinderGeometry(0.012,0.012,0.4,6),new THREE.MeshLambertMaterial({color:0xcccccc}));
+  vaneStick.rotation.z=Math.PI/2;vaneGroup.add(vaneStick);
+  const vaneTail=new THREE.Mesh(new THREE.BoxGeometry(0.12,0.1,0.02),new THREE.MeshLambertMaterial({color:0xff6633}));
+  vaneTail.position.x=-0.26;vaneGroup.add(vaneTail);
+  const vaneShaft=new THREE.Mesh(new THREE.CylinderGeometry(0.02,0.02,0.2,8),new THREE.MeshLambertMaterial({color:0x999999}));
+  vaneGroup.add(vaneShaft);
+  const thermoBox=box(0.12,0.35,0.12,0xeeeeee,1.4,0.9,0);
+  box(0.18,0.02,0.18,0xffffff,1.28,0.9,0);box(0.18,0.02,0.18,0xffffff,1.42,0.9,0);
+  const panelGroup=new THREE.Group();panelGroup.position.set(0,2.9,0);sceneM.add(panelGroup);
+  const solarPanel=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.32,0.02),new THREE.MeshLambertMaterial({color:0x1133aa}));
+  solarPanel.rotation.x=-Math.PI/5;panelGroup.add(solarPanel);
+  const solarGlassM=new THREE.Mesh(new THREE.BoxGeometry(0.46,0.28,0.01),new THREE.MeshLambertMaterial({color:0x2255dd}));
+  solarGlassM.rotation.x=-Math.PI/5;solarGlassM.position.z=0.015;panelGroup.add(solarGlassM);
+  box(0.15,0.2,0.15,0x553311,1.7,-0.9,0);cyl(0.04,0.04,0.2,0x887755,1.8,-0.9,0);
+  const gaugeGroup=new THREE.Group();gaugeGroup.position.set(-0.9,0,0.5);sceneM.add(gaugeGroup);
+  const gaugeFunnel=new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.04,0.15,12),new THREE.MeshLambertMaterial({color:0xbbbbbb}));
+  gaugeFunnel.position.y=0.8;gaugeGroup.add(gaugeFunnel);
+  const gaugeTube=new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.04,0.6,12),new THREE.MeshLambertMaterial({color:0xddddff}));
+  gaugeTube.position.y=0.45;gaugeGroup.add(gaugeTube);
+  const gaugeStand=new THREE.Mesh(new THREE.CylinderGeometry(0.02,0.02,0.35,8),new THREE.MeshLambertMaterial({color:0x999999}));
+  gaugeStand.position.y=0.175;gaugeGroup.add(gaugeStand);
+  const loggerBox=box(0.28,0.18,0.18,0x334455,1.05,0,0);
+  const loggerScreen=box(0.2,0.1,0.01,0x002233,1.07,0,0.1);
+  const loggerLed=new THREE.Mesh(new THREE.SphereGeometry(0.015,8,8),new THREE.MeshLambertMaterial({color:0x00ff44,emissive:0x00ff44}));
+  loggerLed.position.set(0.09,1.07,0.09);sceneM.add(loggerLed);
+  const cloudGroup=new THREE.Group();cloudGroup.position.y=8;sceneM.add(cloudGroup);
+  const cloudParticles=[];
+  function makeClouds(density){
+    while(cloudGroup.children.length)cloudGroup.remove(cloudGroup.children[0]);
+    cloudParticles.length=0;
+    for(let i=0;i<density;i++){
+      const g=new THREE.Group();
+      g.position.set((Math.random()-0.5)*18,(Math.random()-0.5)*2,(Math.random()-0.5)*18);
+      const n=3+Math.floor(Math.random()*4);
+      for(let j=0;j<n;j++){
+        const r=0.5+Math.random()*0.7;
+        const puff=new THREE.Mesh(new THREE.SphereGeometry(r,7,7),new THREE.MeshLambertMaterial({color:0xcccccc,transparent:true,opacity:0.88}));
+        puff.position.set((Math.random()-0.5)*1.2,(Math.random()-0.5)*0.4,(Math.random()-0.5)*0.6);g.add(puff);
+      }
+      cloudGroup.add(g);cloudParticles.push(g);
+    }
+  }
+  makeClouds(12);
+  function updateClouds(){
+    const dens=weather==='sun'?4:weather==='cloud'?14:weather==='rain'?18:weather==='storm'?22:10;
+    makeClouds(dens);
+    cloudGroup.position.y=weather==='storm'?5.5:8;
+    cloudGroup.children.forEach(g=>{
+      g.children.forEach(m=>{
+        const c=weather==='storm'?0x334455:weather==='rain'?0x888899:weather==='snow'?0xeeeeff:0xdddddd;
+        m.material.color.setHex(c);
+      });
+    });
+  }
+  const rainGeo=new THREE.BufferGeometry();
+  const rainCount=800;
+  const rainPos=new Float32Array(rainCount*3);
+  for(let i=0;i<rainCount;i++){rainPos[i*3]=(Math.random()-0.5)*16;rainPos[i*3+1]=Math.random()*10;rainPos[i*3+2]=(Math.random()-0.5)*16;}
+  rainGeo.setAttribute('position',new THREE.BufferAttribute(rainPos,3));
+  const rainMat=new THREE.PointsMaterial({color:0x8899cc,size:0.03,transparent:true,opacity:0.7});
+  const rain=new THREE.Points(rainGeo,rainMat);sceneM.add(rain);
+  const snowGeo=new THREE.BufferGeometry();
+  const snowCount=600;
+  const snowPos=new Float32Array(snowCount*3);
+  for(let i=0;i<snowCount;i++){snowPos[i*3]=(Math.random()-0.5)*16;snowPos[i*3+1]=Math.random()*10;snowPos[i*3+2]=(Math.random()-0.5)*16;}
+  snowGeo.setAttribute('position',new THREE.BufferAttribute(snowPos,3));
+  const snowMat=new THREE.PointsMaterial({color:0xeeeeff,size:0.07,transparent:true,opacity:0.9});
+  const snow=new THREE.Points(snowGeo,snowMat);sceneM.add(snow);
+  const lightningMat=new THREE.LineBasicMaterial({color:0xffffff});
+  let lightningMesh=null,lightningTimer=0;
+  function spawnLightning(){
+    if(lightningMesh)sceneM.remove(lightningMesh);
+    const pts=[];let x=(Math.random()-0.5)*8,y=6;
+    pts.push(new THREE.Vector3(x,y,(Math.random()-0.5)*8));
+    while(y>0){y-=0.5+Math.random()*0.7;x+=(Math.random()-0.5)*0.5;pts.push(new THREE.Vector3(x,y,(Math.random()-0.5)*0.3));}
+    const g=new THREE.BufferGeometry().setFromPoints(pts);
+    lightningMesh=new THREE.Line(g,lightningMat);sceneM.add(lightningMesh);lightningTimer=0.18;
+  }
+  const ambientM=new THREE.AmbientLight(0x223344,0.7);sceneM.add(ambientM);
+  const sunM=new THREE.DirectionalLight(0xffffff,1.2);sunM.position.set(8,12,5);sunM.castShadow=true;
+  sunM.shadow.mapSize.width=1024;sunM.shadow.mapSize.height=1024;sceneM.add(sunM);
+  const fillLightM=new THREE.DirectionalLight(0x4477aa,0.3);fillLightM.position.set(-5,4,-5);sceneM.add(fillLightM);
+  let camAngle=0.5,camPolar=0.52,camDist=12;
+  let draggingM=false,lastX=0,lastY=0;
+  wrapper.addEventListener('mousedown',e=>{draggingM=true;lastX=e.clientX;lastY=e.clientY;});
+  window.addEventListener('mouseup',()=>draggingM=false);
+  window.addEventListener('mousemove',e=>{
+    if(!draggingM)return;
+    camAngle+=(e.clientX-lastX)*0.005;camPolar=Math.clamp(camPolar+(e.clientY-lastY)*0.004,0.15,1.2);
+    lastX=e.clientX;lastY=e.clientY;
+  });
+  wrapper.addEventListener('wheel',e=>{camDist=Math.clamp(camDist+e.deltaY*0.01,4,22);e.preventDefault();},{passive:false});
+  let lastTouchX=0,lastTouchY=0;
+  wrapper.addEventListener('touchstart',e=>{lastTouchX=e.touches[0].clientX;lastTouchY=e.touches[0].clientY;},{passive:true});
+  wrapper.addEventListener('touchmove',e=>{
+    const dx=e.touches[0].clientX-lastTouchX,dy=e.touches[0].clientY-lastTouchY;
+    camAngle+=dx*0.005;camPolar=Math.clamp(camPolar+dy*0.004,0.15,1.2);
+    lastTouchX=e.touches[0].clientX;lastTouchY=e.touches[0].clientY;
+  },{passive:true});
+  function noiseM(t,freq,amp){return Math.sin(t*freq)*amp+Math.cos(t*freq*1.7)*amp*0.4;}
+  let tickM=0;
+  function updateUI(t){
+    const p=weatherProfiles[weather];
+    const tn=p.temp+noiseM(t,0.3,1.2),hn=p.hum+noiseM(t,0.2,3);
+    const pn=p.pres+noiseM(t,0.1,1.5),wn=p.wind+noiseM(t,0.4,4);
+    const rn=p.rain+(p.rainInt>0?noiseM(t,0.5,0.8)*p.rainInt:0);
+    const el=id=>document.getElementById(id);
+    el('v-temp2').textContent=tn.toFixed(1)+' °C';el('v-temp2').className='metric-val'+(tn>30?' warn':tn<0?' danger':'');
+    el('v-hum2').textContent=Math.round(hn)+' %';el('v-hum2').className='metric-val'+(hn>90?' danger':hn>75?' warn':'');
+    el('v-pres2').textContent=Math.round(pn)+' hPa';
+    el('v-uv2').textContent=p.uv;el('v-uv2').className='metric-val'+(p.uv>=8?' danger':p.uv>=6?' warn':'');
+    el('v-wind2').textContent=Math.round(Math.abs(wn))+' km/h';el('v-wind2').className='metric-val'+(Math.abs(wn)>60?' danger':Math.abs(wn)>40?' warn':'');
+    el('v-wdir2').textContent=p.wdir;el('v-rain2').textContent=Math.max(0,rn).toFixed(1)+' mm';el('v-cond2').textContent=p.cond;
+  }
+  let prevTM=performance.now();
+  function animateM(ts){
+    requestAnimationFrame(animateM);
+    const dt=Math.min((ts-prevTM)/1000,0.05);prevTM=ts;tickM+=dt;
+    const p=weatherProfiles[weather];
+    rendererM.setClearColor(new THREE.Color(p.sky[0],p.sky[1],p.sky[2]),1);
+    sunM.intensity=weather==='sun'?1.3:weather==='cloud'?0.5:weather==='snow'?0.6:0.25;
+    ambientM.intensity=weather==='sun'?0.8:weather==='storm'?0.2:0.5;
+    ground.material.color.setHex(weather==='snow'?0xddeeff:0x1a3a1a);
+    const windSpd=weatherProfiles[weather].wind;
+    anemoGroup.rotation.y+=windSpd*0.002*dt*60;
+    vaneGroup.rotation.y+=(Math.sin(tickM*0.8)*0.4)*dt*(weather==='storm'?4:1);
+    cloudParticles.forEach((g,i)=>{g.position.x+=dt*(0.3+i*0.01)*(windSpd/30);if(g.position.x>9)g.position.x=-9;g.rotation.y+=dt*0.05;});
+    rain.visible=p.rainInt>0;
+    if(rain.visible){
+      const rp=rain.geometry.attributes.position.array;
+      for(let i=0;i<rainCount;i++){rp[i*3+1]-=dt*(8+windSpd*0.12)*p.rainInt;if(rp[i*3+1]<0){rp[i*3+1]=10;rp[i*3]=(Math.random()-0.5)*16;}}
+      rain.geometry.attributes.position.needsUpdate=true;
+    }
+    snow.visible=p.snowInt>0;
+    if(snow.visible){
+      const sp=snow.geometry.attributes.position.array;
+      for(let i=0;i<snowCount;i++){sp[i*3+1]-=dt*1.5;sp[i*3]+=Math.sin(tickM*2+i)*dt*0.2;if(sp[i*3+1]<0){sp[i*3+1]=10;sp[i*3]=(Math.random()-0.5)*16;}}
+      snow.geometry.attributes.position.needsUpdate=true;
+    }
+    if(weather==='storm'){
+      lightningTimer-=dt;
+      if(lightningTimer<0){if(Math.random()<0.03)spawnLightning();lightningTimer=0.5+Math.random()*1.5;}
+      if(lightningMesh){lightningTimer-=dt;if(lightningTimer<0){sceneM.remove(lightningMesh);lightningMesh=null;}}
+    }else{if(lightningMesh){sceneM.remove(lightningMesh);lightningMesh=null;}}
+    const shim=weather==='sun'?0.4+Math.sin(tickM*3)*0.1:0.05;
+    solarGlassM.material.emissive=new THREE.Color(shim*0.1,shim*0.15,shim);
+    loggerLed.material.emissiveIntensity=0.5+Math.sin(tickM*2)*0.5;
+    const cx=camDist*Math.sin(camAngle)*Math.cos(camPolar);
+    const cy=camDist*Math.sin(camPolar);
+    const cz=camDist*Math.cos(camAngle)*Math.cos(camPolar);
+    cameraM.position.set(cx,cy,cz);cameraM.lookAt(0,1.2,0);
+    if(Math.floor(tickM*10)%3===0)updateUI(tickM);
+    rendererM.render(sceneM,cameraM);
+  }
+  animateM(performance.now());
+}
+</script>
+
+<!-- ═══════════════════ MAIN ROBOTIQUE SCRIPT ═══════════════════ -->
+<script>
+function initMain(){
+  const wrap3=document.getElementById('wrap3');
+  const cv3=document.getElementById('c3');
+  let W3=wrap3.clientWidth,H3=wrap3.clientHeight;
+  cv3.width=W3;cv3.height=H3;
+  const sceneR=new THREE.Scene();
+  const cam3=new THREE.PerspectiveCamera(40,W3/H3,0.1,300);
+  cam3.position.set(0,5,18);cam3.lookAt(0,2,0);
+  const renderer3=new THREE.WebGLRenderer({canvas:cv3,antialias:true});
+  renderer3.setSize(W3,H3);renderer3.shadowMap.enabled=true;renderer3.setPixelRatio(Math.min(window.devicePixelRatio,2));
+  Math.clamp=Math.clamp||((v,a,b)=>Math.max(a,Math.min(b,v)));
+  let conn3='wifi',gMode='mirror',tick3=0;
+  let tgt=[0,0,0,0,0],cur=[0,0,0,0,0];
+  const GESTURES={open:[0,0,0,0,0],fist:[.95,.98,.98,.96,.92],pinch:[.7,.82,0,0,0],point:[.5,0,.96,.94,.9],peace:[.5,0,0,.92,.88],ok:[.85,.85,0,0,0],mirror:[0,0,0,0,0]};
+  window.setG=function(g){
+    gMode=g;document.querySelectorAll('.gb').forEach(b=>b.classList.remove('on'));
+    document.getElementById('g-'+g).classList.add('on');
+    if(g!=='mirror')tgt=[...GESTURES[g]];
+    document.getElementById('vm').textContent=g==='mirror'?'Miroir':'Manuel';
+  };
+  window.setConn=function(c){
+    conn3=c;
+    ['wifi','bt','wire'].forEach(x=>{
+      document.getElementById('ci-'+x).classList.toggle('on',x===c);
+      const d=document.getElementById('cd-'+x);
+      d.className='cd'+(x===c?' lit blink':'');
+    });
+    const lbl={wifi:'WiFi 2.4G',bt:'BT 5.0',wire:'USB-C'};
+    document.getElementById('vc').textContent=lbl[c];
+    document.getElementById('vl').textContent={wifi:'12 ms',bt:'28 ms',wire:'2 ms'}[c];
+  };
+  sceneR.add(new THREE.AmbientLight(0x1a2233,1.2));
+  const key3=new THREE.DirectionalLight(0xffffff,1.4);
+  key3.position.set(6,12,8);key3.castShadow=true;key3.shadow.mapSize.set(2048,2048);sceneR.add(key3);
+  const rim3=new THREE.DirectionalLight(0x3355aa,.5);rim3.position.set(-7,3,-6);sceneR.add(rim3);
+  const btm3=new THREE.DirectionalLight(0x112244,.3);btm3.position.set(0,-6,0);sceneR.add(btm3);
+  const noiseR=(t,f,a)=>Math.sin(t*f)*a+Math.cos(t*f*1.73)*a*.35;
+  function MR(geo,col,em=0x000000){return new THREE.Mesh(geo,new THREE.MeshLambertMaterial({color:col,emissive:em}));}
+  function addTo(parent,mesh,x,y,z){mesh.position.set(x,y,z);mesh.castShadow=true;parent.add(mesh);return mesh;}
+  const gloveRoot=new THREE.Group();gloveRoot.position.set(-5.2,0,0);sceneR.add(gloveRoot);
+  const gPlat=MR(new THREE.CylinderGeometry(3,3.3,.15,32),0x111118);gPlat.position.y=-.08;gPlat.receiveShadow=true;gloveRoot.add(gPlat);
+  const gRing=MR(new THREE.TorusGeometry(3,.05,8,48),0x1a3a7a);gRing.rotation.x=Math.PI/2;gRing.position.y=.01;gloveRoot.add(gRing);
+  const gFA=MR(new THREE.CylinderGeometry(.55,.65,2.6,14),0xddccaa);gFA.position.set(0,-1.6,0);gloveRoot.add(gFA);
+  [-0.5,-1.0,-1.5].forEach(y=>{const ln=MR(new THREE.TorusGeometry(.56,.012,5,20),0xccbb99);ln.rotation.x=Math.PI/2;ln.position.y=y;gloveRoot.add(ln);});
+  const gWrist=MR(new THREE.SphereGeometry(.58,12,10),0xddccaa);gWrist.position.set(0,-.15,0);gloveRoot.add(gWrist);
+  const gPalm=new THREE.Group();gloveRoot.add(gPalm);
+  const gPalmBody=MR(new THREE.BoxGeometry(1.55,.35,1.75),0xddccaa);gPalmBody.position.set(0,.18,.45);gPalm.add(gPalmBody);
+  const sensorColors=[0xff3344,0x3399ff,0x33dd66,0xffaa22,0xcc33ff];
+  const sensorXs=[-0.55,-0.27,0,.27,.55];
+  const flexLines=[];
+  function makeSensor(xOff,col){
+    const strip=MR(new THREE.BoxGeometry(.06,.03,.8),col);strip.position.set(xOff,.37,.45);gPalm.add(strip);
+    const wire=MR(new THREE.CylinderGeometry(.02,.02,1.5,6),col);wire.position.set(xOff-.05,-.55,.3);wire.rotation.z=.08;gloveRoot.add(wire);
+    return strip;
+  }
+  sensorXs.forEach((x,i)=>flexLines.push(makeSensor(x,sensorColors[i])));
+  const ardBase=MR(new THREE.BoxGeometry(1.1,.12,.75),0x116611);ardBase.position.set(.2,-.28,.35);gloveRoot.add(ardBase);
+  [[0,.07,.15],[.35,.07,-.1],[-.2,.07,0]].forEach(([x,y,z])=>{const chip=MR(new THREE.BoxGeometry(.18,.07,.12),0x111111,0x002200);chip.position.set(.2+x,-.28+y,.35+z);gloveRoot.add(chip);});
+  const ardLed=MR(new THREE.SphereGeometry(.04,6,6),0x00ff44,0x00ff44);ardLed.position.set(.7,-.2,.35);gloveRoot.add(ardLed);
+  const usb=MR(new THREE.BoxGeometry(.12,.1,.22),0x888888);usb.position.set(-.32,-.28,.55);gloveRoot.add(usb);
+  const ant1=MR(new THREE.CylinderGeometry(.015,.015,.5,6),0x555555);ant1.position.set(.7,-.05,.35);gloveRoot.add(ant1);
+  const gFingerGroups=[];
+  function makeGloveFinger(parent,bx,bz,segLens,w=.14){
+    const base=new THREE.Group();base.position.set(bx,.35,bz);parent.add(base);
+    const segs=[];let offset=0;
+    segLens.forEach((len,i)=>{
+      const g=new THREE.Group();g.position.y=offset;base.add(g);
+      const pha=MR(new THREE.CylinderGeometry(w*.9*(1-.07*i),w*(1-.05*i),len,10),0xddccaa);pha.position.y=len/2;g.add(pha);
+      const kn=MR(new THREE.SphereGeometry(w*(1-.05*i),8,7),0xccbb99);kn.position.y=len;g.add(kn);
+      const fs=MR(new THREE.BoxGeometry(.04,.025,len*.7),sensorColors[gFingerGroups.length]);fs.position.set(0,len*.5+w*.95,0);g.add(fs);
+      segs.push(g);offset=len;
+    });
+    gFingerGroups.push({base,segs});return{base,segs};
+  }
+  const gThumbGroup=new THREE.Group();gThumbGroup.position.set(-.85,.35,-.1);gThumbGroup.rotation.set(0,0,-.45);gPalm.add(gThumbGroup);
+  const gThumbSegs=[];
+  [[.0,.32],[.32,.26],[.26,.2]].forEach(([off,len],i)=>{
+    const g=new THREE.Group();g.position.y=off;gThumbGroup.add(g);
+    const pha=MR(new THREE.CylinderGeometry(.11*(1-.06*i),.13*(1-.05*i),len,10),0xddccaa);pha.position.y=len/2;g.add(pha);
+    const kn=MR(new THREE.SphereGeometry(.12*(1-.05*i),8,7),0xccbb99);kn.position.y=len;g.add(kn);
+    const fs=MR(new THREE.BoxGeometry(.035,.025,len*.65),sensorColors[0]);fs.position.set(0,len*.5+.11,0);g.add(fs);
+    gThumbSegs.push(g);
+  });
+  const gFinger4=[];
+  [{x:-.5,z:1.42,s:[.34,.26,.2]},{x:-.17,z:1.46,s:[.36,.28,.22]},{x:.17,z:1.44,s:[.34,.27,.21]},{x:.52,z:1.35,s:[.28,.22,.18]}].forEach((cfg,fi)=>{
+    const base=new THREE.Group();base.position.set(cfg.x,.35,cfg.z);gPalm.add(base);
+    const segs=[];let off=0;
+    cfg.s.forEach((len,si)=>{
+      const g=new THREE.Group();g.position.y=off;base.add(g);
+      const w=.12-.01*fi;
+      const pha=MR(new THREE.CylinderGeometry(w*(1-.07*si),w*(1-.04*si),len,10),0xddccaa);pha.position.y=len/2;g.add(pha);
+      const kn=MR(new THREE.SphereGeometry(w*(1-.05*si),8,7),0xccbb99);kn.position.y=len;g.add(kn);
+      const fs=MR(new THREE.BoxGeometry(.035,.023,len*.65),sensorColors[fi+1]);fs.position.set(0,len*.5+w*.9,0);g.add(fs);
+      segs.push(g);off=len;
+    });
+    gFinger4.push({base,segs});
+  });
+  const roboRoot=new THREE.Group();roboRoot.position.set(5.2,0,0);sceneR.add(roboRoot);
+  const rPlat=MR(new THREE.CylinderGeometry(3,3.3,.15,32),0x111118);rPlat.position.y=-.08;rPlat.receiveShadow=true;roboRoot.add(rPlat);
+  const rRing=MR(new THREE.TorusGeometry(3,.05,8,48),0x3a1a0a);rRing.rotation.x=Math.PI/2;rRing.position.y=.01;roboRoot.add(rRing);
+  const sMount=MR(new THREE.BoxGeometry(1.4,.3,1.2),0x1a1a1a);sMount.position.set(0,-.55,.3);roboRoot.add(sMount);
+  [-0.5,0,.5].forEach((x,i)=>{
+    const sv=MR(new THREE.BoxGeometry(.34,.28,.38),0x222222);sv.position.set(x,-.38,.2);roboRoot.add(sv);
+    const svh=MR(new THREE.CylinderGeometry(.06,.06,.08,8),0x444444);svh.rotation.z=Math.PI/2;svh.position.set(x,-.38,.42);roboRoot.add(svh);
+  });
+  const rFA=MR(new THREE.BoxGeometry(1.1,2.5,.85),0x222222);rFA.position.set(0,-1.5,.2);roboRoot.add(rFA);
+  [-.9,-1.4,-1.9].forEach(y=>{const rib=MR(new THREE.BoxGeometry(1.14,.06,.88),0x2a2a2a);rib.position.set(0,y,.2);roboRoot.add(rib);});
+  const rWrist=MR(new THREE.CylinderGeometry(.48,.52,.22,14),0x333333);rWrist.position.set(0,-.18,.2);roboRoot.add(rWrist);
+  const rPalm=new THREE.Group();roboRoot.add(rPalm);
+  const rPalmBody=MR(new THREE.BoxGeometry(1.5,.3,1.7),0x1c1c22);rPalmBody.position.set(0,.15,.4);rPalm.add(rPalmBody);
+  [[-0.6,.17,.1],[.6,.17,.1],[-0.6,.17,.9],[.6,.17,.9]].forEach(([x,y,z])=>{const bolt=MR(new THREE.CylinderGeometry(.05,.05,.12,6),0x444444);bolt.position.set(x,y,z);bolt.rotation.z=Math.PI/2;rPalm.add(bolt);});
+  const palmLed=MR(new THREE.SphereGeometry(.05,8,8),0x0022ff,0x0044ff);palmLed.position.set(0,.32,.7);rPalm.add(palmLed);
+  sensorXs.forEach((x,i)=>{const chan=MR(new THREE.BoxGeometry(.05,.04,.9),sensorColors[i]);chan.position.set(x,.31,.45);rPalm.add(chan);});
+  const rThumbGrp=new THREE.Group();rThumbGrp.position.set(-.82,.28,-.08);rThumbGrp.rotation.set(0,0,-.42);rPalm.add(rThumbGrp);
+  const rThumbSegs=[];
+  [[0,.28],[.28,.24],[.24,.18]].forEach(([off,len],i)=>{
+    const g=new THREE.Group();g.position.y=off;rThumbGrp.add(g);
+    const pha=MR(new THREE.BoxGeometry(.16-.02*i,len,.14-.02*i),0x2a2a35);pha.position.y=len/2;pha.castShadow=true;g.add(pha);
+    const jt=MR(new THREE.SphereGeometry(.1-.015*i,8,7),0x3a3a45);jt.position.y=len;g.add(jt);
+    const tip=i===2?MR(new THREE.SphereGeometry(.07,8,7),0x222228):null;
+    if(tip){tip.position.y=len+.06;g.add(tip);}
+    const horn=MR(new THREE.BoxGeometry(.04,.03,.22),sensorColors[0]);horn.position.set(.1,len/2,0);g.add(horn);
+    rThumbSegs.push(g);
+  });
+  const rFinger4=[];
+  [{x:-.5,z:1.38,s:[.32,.24,.18],sc:1},{x:-.17,z:1.42,s:[.34,.26,.2],sc:1},{x:.17,z:1.40,s:[.32,.25,.19],sc:1},{x:.50,z:1.30,s:[.27,.2,.17],sc:.88}].forEach((cfg,fi)=>{
+    const base=new THREE.Group();base.position.set(cfg.x,.28,cfg.z);rPalm.add(base);
+    const segs=[];let off=0;
+    cfg.s.forEach((len,si)=>{
+      const g=new THREE.Group();g.position.y=off;base.add(g);
+      const w=.14*.88-.01*fi;
+      const pha=MR(new THREE.BoxGeometry(w*2,len,w*1.5),0x1c1c25);pha.position.y=len/2;pha.castShadow=true;g.add(pha);
+      const jt=MR(new THREE.SphereGeometry(w*.9,8,7),0x2a2a35);jt.position.y=len;g.add(jt);
+      const rod=MR(new THREE.CylinderGeometry(.018,.018,len*.6,6),sensorColors[fi+1]);rod.position.set(w*.9,len*.4,0);rod.rotation.z=.15;g.add(rod);
+      segs.push(g);off=len;
+    });
+    rFinger4.push({base,segs});
+  });
+  const connLabel=MR(new THREE.BoxGeometry(.4,.15,.05),0x0a1a3a,0x0a3a8a);connLabel.position.set(0,1.5,0);sceneR.add(connLabel);
+  function makeCurve(from,to,col){
+    const pts=[new THREE.Vector3(...from),new THREE.Vector3(0,4,0),new THREE.Vector3(...to)];
+    const curve=new THREE.CatmullRomCurve3(pts);
+    const geo=new THREE.TubeGeometry(curve,30,.025,5,false);
+    const m=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({color:col}));
+    sceneR.add(m);return m;
+  }
+  const wireMeshes=[];
+  sensorColors.forEach((col,i)=>{wireMeshes.push(makeCurve([-4.8+i*.2,2,0],[4.8-i*.2,2,0],col));});
+  let camA3=0.0,camP3=.28,camD3=18,drag3=false,lx3=0,ly3=0;
+  wrap3.addEventListener('mousedown',e=>{drag3=true;lx3=e.clientX;ly3=e.clientY;});
+  window.addEventListener('mouseup',()=>drag3=false);
+  window.addEventListener('mousemove',e=>{
+    if(!drag3)return;
+    camA3+=(e.clientX-lx3)*.004;camP3=Math.clamp(camP3+(e.clientY-ly3)*.003,.05,1.0);
+    lx3=e.clientX;ly3=e.clientY;
+  });
+  wrap3.addEventListener('wheel',e=>{camD3=Math.clamp(camD3+e.deltaY*.012,7,26);e.preventDefault();},{passive:false});
+  wrap3.addEventListener('touchstart',e=>{lx3=e.touches[0].clientX;ly3=e.touches[0].clientY;},{passive:true});
+  wrap3.addEventListener('touchmove',e=>{
+    camA3+=(e.touches[0].clientX-lx3)*.004;camP3=Math.clamp(camP3+(e.touches[0].clientY-ly3)*.003,.05,1.0);
+    lx3=e.touches[0].clientX;ly3=e.touches[0].clientY;
+  },{passive:true});
+  function bendGloveThumb(t,bend){gThumbGroup.rotation.z=-.45-bend*.55;gThumbGroup.rotation.x=bend*.65;if(gThumbSegs[0])gThumbSegs[0].rotation.x=bend*.7;if(gThumbSegs[1])gThumbSegs[1].rotation.x=bend*.5;}
+  function bendGloveFinger(base,segs,bend){base.rotation.x=bend*1.1*.4;if(segs[0])segs[0].rotation.x=bend*1.1*.45;if(segs[1])segs[1].rotation.x=bend*1.1*.35;if(segs[2])segs[2].rotation.x=bend*1.1*.2;}
+  function bendRoboThumb(t,bend){rThumbGrp.rotation.z=-.42-bend*.55;rThumbGrp.rotation.x=bend*.65;if(rThumbSegs[0])rThumbSegs[0].rotation.x=bend*.7;if(rThumbSegs[1])rThumbSegs[1].rotation.x=bend*.5;}
+  function bendRoboFinger(base,segs,bend){base.rotation.x=bend*1.05*.4;if(segs[0])segs[0].rotation.x=bend*1.05*.45;if(segs[1])segs[1].rotation.x=bend*1.05*.35;if(segs[2])segs[2].rotation.x=bend*1.05*.2;}
+  let prevT3=performance.now();
+  function animate3(ts){
+    requestAnimationFrame(animate3);
+    const dt=Math.min((ts-prevT3)/1000,.05);prevT3=ts;tick3+=dt;
+    if(gMode==='mirror'){
+      const t2=tick3*.75;
+      tgt=[.35+.32*Math.sin(t2*1.1),.45+.4*Math.sin(t2*1.25+.6),.45+.42*Math.sin(t2*1.18+1.2),.4+.37*Math.sin(t2*1.08+1.8),.35+.3*Math.sin(t2*.95+2.3)];
+    }
+    for(let i=0;i<5;i++)cur[i]+=(tgt[i]-cur[i])*Math.min(dt*6,1);
+    bendGloveThumb(tick3,cur[0]);gFinger4.forEach((f,i)=>bendGloveFinger(f.base,f.segs,cur[i+1]));
+    bendRoboThumb(tick3,cur[0]);rFinger4.forEach((f,i)=>bendRoboFinger(f.base,f.segs,cur[i+1]));
+    gloveRoot.rotation.y=Math.sin(tick3*.35)*.04;gloveRoot.rotation.z=Math.sin(tick3*.28)*.015;
+    roboRoot.rotation.y=-Math.sin(tick3*.35)*.04;roboRoot.rotation.z=-Math.sin(tick3*.28)*.015;
+    gRing.material.emissive.setHex(0x0a2a6a);gRing.material.emissiveIntensity=.3+Math.sin(tick3*2)*.15;
+    rRing.material.emissive.setHex(0x4a1a0a);rRing.material.emissiveIntensity=.3+Math.sin(tick3*2+1)*.15;
+    ardLed.material.emissiveIntensity=.4+Math.sin(tick3*3)*.5;
+    palmLed.material.emissiveIntensity=.3+Math.sin(tick3*2.5+.5)*.4;
+    flexLines.forEach((s,i)=>{s.material.emissiveIntensity=cur[i]*.6;s.material.emissive.setHex(sensorColors[i]);});
+    wireMeshes.forEach((w,i)=>{w.material.emissiveIntensity=.1+Math.sin(tick3*4+i)*.12;w.material.emissive.setHex(sensorColors[i]);});
+    renderer3.setClearColor(0x0d0d0d,1);
+    key3.intensity=1.3+Math.sin(tick3*.5)*.05;
+    if(Math.floor(tick3*10)%3===0){
+      const deg=cur.map(v=>Math.round(v*90));const srv=cur.map(v=>Math.round(90+v*85));const adc=cur.map(v=>Math.round(300+v*700));
+      const $=id=>document.getElementById(id);
+      deg.forEach((d,i)=>{$('s'+i).textContent=d+'°';});srv.forEach((s,i)=>{$('sv'+i).textContent=s+'°';});
+      $('va0').textContent=adc[0];$('va1').textContent=adc[1];
+      $('vimu').textContent=Math.abs(noiseR(tick3,.5,.05)).toFixed(3)+'g';
+      $('vfsr').textContent=(noiseR(tick3,.3,.4)+.8).toFixed(2)+'N';
+      $('vt').textContent=(33+noiseR(tick3,.2,3)).toFixed(1)+'°C';
+      $('vb').textContent=Math.round(94+noiseR(tick3,.03,3))+'%';
+      $('vfps').textContent=Math.round(58+noiseR(tick3,.5,2));
+      $('status3').textContent=(conn3.toUpperCase())+' • '+new Date().toLocaleTimeString('fr-FR');
+    }
+    cam3.position.set(camD3*Math.sin(camA3)*Math.cos(camP3),camD3*Math.sin(camP3)+2,camD3*Math.cos(camA3)*Math.cos(camP3));
+    cam3.lookAt(0,2,0);
+    renderer3.render(sceneR,cam3);
+  }
+  animate3(performance.now());
+}
+</script>
+
+</body>
+</html>
